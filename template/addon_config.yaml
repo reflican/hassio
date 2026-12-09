@@ -1,11 +1,13 @@
 ---
+# When changing options in this file, please also run:
+#    python3 script/generate.py dev
+# to update the dev app config (beta/stable configs will be updated on next release by release script)
 base: &base
   url: https://esphome.io/
   arch:
     - amd64
-    - armv7
     - aarch64
-  # Uses Hass.io API (auth)
+  # Uses Home Assistant Supervisor API (auth)
   hassio_api: true
   auth_api: true
   # Host network mode for mDNS
@@ -13,61 +15,78 @@ base: &base
   # Ingress settings
   ingress: true
   ingress_port: 0
-  panel_icon: 'mdi:chip'
-  # Automatically add UART devices to addon
+  panel_icon: "mdi:esphome"
+  # Automatically add UART devices to App
   uart: true
   ports:
-    '6052/tcp': null
-  ports_description:
-    '6052/tcp': "Web interface (Not required for Home Assistant Ingress)"
+    "6052/tcp": null
   map:
-    - ssl:ro
-    - config:rw
+    - type: homeassistant_config
+      read_only: false
+      path: /config
+  discovery:
+    - esphome
+    - mcp
   schema:
-    ssl: bool?
-    certfile: str?
-    keyfile: str?
+    home_assistant_dashboard_integration: bool?
+    default_compile_process_limit: int(1,)?
     leave_front_door_open: bool?
-    esphome_version: str?
-    streamer_mode: bool?
-    relative_url: str?
-    status_use_ping: bool?
-  base_image: esphome/esphome-hassio-base-{arch}:3.0.0
+  backup_exclude:
+    - "*/*/"
+  # Disable docker init for s6
+  init: false
+  # Make sure dashboard is available for core
+  startup: services
 
 esphome-dev:
   <<: *base
   directory: esphome-dev
-  name: ESPHome (dev)
-  version: 'dev'  # DEV
+  name: ESPHome Device Builder (dev)
+  panel_title: ESPHome Builder (dev)
+  version: "2026.12.0-dev20261202"  # DEV
   slug: esphome-dev
-  description: "Development Version! Manage and program ESP8266/ESP32 microcontrollers through YAML configuration files"
+  description: "Development version of ESPHome Device Builder"
   url: https://next.esphome.io/
+  image: ghcr.io/esphome/esphome-hassio
   stage: experimental
+  schema:
+    home_assistant_dashboard_integration: bool?
+    default_compile_process_limit: int(1,)?
+    esphome_fork: str?
+    leave_front_door_open: bool?
   options:
-    esphome_version: dev
+    home_assistant_dashboard_integration: false
 
 esphome-beta:
   <<: *base
   directory: esphome-beta
-  name: ESPHome (beta)
-  version: '1.18.0'  # BETA
+  name: ESPHome Device Builder (beta)
+  panel_title: ESPHome Builder (beta)
+  version: "2026.11.2"  # BETA
   slug: esphome-beta
-  description: "Beta version of ESPHome Hass.io add-on."
+  description: "Beta version of ESPHome Device Builder"
   url: https://beta.esphome.io/
-  image: esphome/esphome-hassio-{arch}
+  image: ghcr.io/esphome/esphome-hassio
   stage: experimental
+  options:
+    home_assistant_dashboard_integration: false
 
 esphome-stable:
   <<: *base
   directory: esphome
-  name: ESPHome
-  version: '1.18.0'  # STABLE
+  name: ESPHome Device Builder
+  panel_title: ESPHome Builder
+  version: "2026.11.2"  # STABLE
   slug: esphome
-  description: "ESPHome Hass.io add-on for intelligently managing all your ESP8266/ESP32 devices."
-  image: esphome/esphome-hassio-{arch}
+  description: "Build your own smart home devices using ESPHome, no programming experience required"
+  image: ghcr.io/esphome/esphome-hassio
 
 copy_files:
-  icon.png:
-  logo.png:
-  README.md:
-  DOCS.md:
+  - DOCS.md
+  - icon.png
+  - logo.png
+  - README.md
+  - translations/en.yaml
+  - images/dht-example.png
+  - images/screenshot-light.png
+  - images/temperature-humidity.png
